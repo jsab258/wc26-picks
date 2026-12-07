@@ -495,10 +495,12 @@ test('waivers: top kicker on bye gets a one-week replacement by dropping a spare
     w = gas.getDashboard().leagues[0].waivers;
     assert.equal(w.claims.find((c) => c.add.id === 'k_fa').drop.id, 'wr_f');
     assert.equal(w.claims.filter((c) => c.drop && c.drop.id === 'wr_f').length, 1);
-    gas.saveLeagueSettings('L', { never_drop: ['wr_f'] });  // nobody else is cheap enough
+    gas.saveLeagueSettings('L', { never_drop: ['wr_f'] });  // nobody else is easy to replace...
     w = gas.getDashboard().leagues[0].waivers;
-    assert.ok(!w.claims.some((c) => c.add.id === 'k_fa'));
-    assert.match(w.notes.join(' '), /no bench player is cheap enough/);
+    // ...but the spot would score nothing: the bench RB, worth less over the rest of the season than
+    // the kicker scores this week, goes (never the starred player)
+    assert.deepEqual(JSON.parse(JSON.stringify(w.claims.filter((c) => c.add.id === 'k_fa').map((c) => c.drop.id))), ['rb_d']);
+    assert.match(w.notes.join(' '), /drops rb_d, who adds the least to your lineups for the rest of the season/);
   } finally {
     LISTS['ros-k'].players[1][5] = 'K15';
     kRow[6] = '14';

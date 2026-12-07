@@ -3,6 +3,10 @@
 Newest first. Each `##` entry becomes the release notes shown by the app's
 "Install update" button. Add one with every change to Code.gs / Index.html.
 
+## Smarter fill-ins
+- In week 13, Colston Loveland (your only TE in SG Bears) was out, and the TE spot scored 0. The autopilot would only drop a bench player outside the top 100 for the rest of the season to fill it, and nobody qualified, not even Jayden Daniels, who was out too and only plays behind Jordan Love.
+- Now a starting spot that would otherwise score nothing gets a free agent by dropping the bench player whose loss costs your lineups the fewest points over the remaining weeks (free agents count as the fallback), as long as that's less than the fill-in scores this week. Players who rarely start for you, such as a backup QB in a 1-QB league, a fifth RB or a player out himself, cost little. A player you'll need in the coming weeks costs a lot. On Sunday morning this would have picked up AJ Barner (TE) for Cam Skattebo, who was out and is your fifth RB.
+
 ## Five follow-ups
 - Make room: when a player must come off IR and your roster is full (Sleeper then refuses every claim and pickup), the IR warning in the app has a "Make room" button. It drops your least valuable player (or the returning player himself, if he's worth the least) and moves him back. After Sleeper has accepted that once, the autopilot does it by itself, but only when the player it drops is outside the top 100 for the rest of the season. Otherwise it emails you.
 - Safe mode: if FantasyPros' rankings can't be loaded at all, the autopilot no longer stops. Using only Sleeper (injury news, game times, its projections), it replaces every starter who can't play (out, doubtful, on bye) whose game hasn't started, and fills empty spots, with the bench player projected highest. Nothing else changes until the rankings are back. If it lasts over 6 hours, you get an email.

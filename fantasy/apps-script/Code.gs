@@ -54,7 +54,8 @@ var EMPTY = '0';
 var UNRANKED = 999;      // player missing from the ECR list
 var UNAVAILABLE = 5000;  // bye / injured: only start him if there is nobody else
 var SPARE_MIN = 150;     // ROS value past which a bench player is easy to replace
-var LAST_RESORT_MIN = 100;  // ...and past which he may go to fill a spot that would score nothing
+var LAST_RESORT_MIN = 100;  // ...and past which he may go to fill a spot that would score nothing (if the
+                            // season model can't be built; making room for an IR player by itself)
 var LATE_FLEX = 0.4;     // flex slots: up to this many ECR spots for a later kickoff (keeps a swap open)
 var QUESTIONABLE = 2;    // a Questionable player must rank this many spots better than a healthy one
 var INACTIVES = 90 * 60; // NFL inactives come out this many seconds before kickoff
@@ -3075,12 +3076,24 @@ League_.prototype.planWaivers = function (opts) {
   var droppable = function (p) {
     return !noDrops && mine.indexOf(p) >= 0 && rosterNow().indexOf(p) >= 0 && !blocked[p] && !usedDrops[p] && !keep[p];
   };
+  /** Points a bench player adds to your lineups in the remaining weeks (free agents as the fallback). */
+  var seasonModel = null;
+  var futureCost = function (p) {
+    if (seasonModel === null) {
+      try { seasonModel = self.tradeModel_(); } catch (e) { if (e.expired) throw e; seasonModel = false; }
+    }
+    if (!seasonModel) return null;
+    var roster = rosterNow();
+    return seasonModel.season(roster) - seasonModel.season(roster.filter(function (x) { return x !== p; }));
+  };
   /**
    * A bench player to give up for a one-week pickup: cheap, not needed this week, not just picked up.
-   * With ``lastResort`` (a starting spot would score nothing otherwise): anyone outside the top
-   * LAST_RESORT_MIN rest of season, including a player just picked up who can't play this week.
+   * With ``lastResort`` (a starting spot would score nothing otherwise): the bench player whose loss
+   * costs your lineups the fewest points in the remaining weeks, if that's less than ``gain`` (what
+   * the fill-in scores this week). A backup QB in a 1-QB league, or a player out himself, costs
+   * little; a player just picked up may go if he can't play this week.
    */
-  var spare = function (lastResort) {
+  var spare = function (lastResort, gain) {
     var need = {}, rosters = [rosterNow(), weekRoster()];
     if (weekMatters) weekLineup(weekRoster()).forEach(function (p) { need[p] = true; });
     var healthyAt = function (pos) {
@@ -3088,17 +3101,28 @@ League_.prototype.planWaivers = function (opts) {
         return r.filter(function (p) { return self.pos(p) === pos && healthy(p); }).length;
       }));
     };
-    return mine.filter(function (p) {
+    var cands = mine.filter(function (p) {
       var v = dropValue(p), pos = self.pos(p);
       if (!droppable(p) || need[p] || starting[p] || v === null) return false;
       if (finalWeek) return !healthy(p) || !(pos in hardMin) || healthyAt(pos) - 1 >= hardMin[pos];
-      if (core[p] || v < (lastResort ? LAST_RESORT_MIN : SPARE_MIN)) return false;
+      if (core[p] || (!lastResort && v < SPARE_MIN)) return false;
       if (recent[p] && !excessKD[p] && !(lastResort && self.whyOut(p, kickoff))) return false;
       return !healthy(p) || !(pos in hardMin) || healthyAt(pos) - 1 >= hardMin[pos];
-    }).sort(function (a, b) { return dropValue(b) - dropValue(a); })[0] || null;
+    });
+    if (lastResort && !finalWeek) {
+      var costs = {};
+      cands.forEach(function (p) { costs[p] = futureCost(p); });
+      if (cands.some(function (p) { return costs[p] === null; })) {  // no season model: the old rule (outside the top 100)
+        cands = cands.filter(function (p) { return dropValue(p) >= LAST_RESORT_MIN; });
+      } else {
+        return cands.filter(function (p) { return costs[p] < (gain || 0); })
+          .sort(function (a, b) { return costs[a] - costs[b] || dropValue(b) - dropValue(a); })[0] || null;
+      }
+    }
+    return cands.sort(function (a, b) { return dropValue(b) - dropValue(a); })[0] || null;
   };
   /** Who goes for a pickup that fills ``hole``: a kicker/defense swaps with one of yours if possible. */
-  var dropFor = function (hole, lastResort) {
+  var dropFor = function (hole, lastResort, gain) {
     if (hole.slot === 'K' || hole.slot === 'DEF') {
       var kds = mine.filter(function (p) { return self.pos(p) === hole.slot && droppable(p) && kdNum(p) > 12; });
       kds.sort(function (a, b) {
@@ -3106,7 +3130,7 @@ League_.prototype.planWaivers = function (opts) {
       });
       if (kds.length) return kds[0];
     }
-    return spare(lastResort);
+    return spare(lastResort, gain);
   };
   /**
    * A move may not leave a starting spot this week that nobody can play in, whether or not the
@@ -3209,7 +3233,7 @@ League_.prototype.planWaivers = function (opts) {
     var drop = openSpots() > 0 ? null : dropFor(hole), lastResort = false;
     if (best && drop && !noNewHoles(false)(best, drop)) drop = null;  // he'd be needed if an earlier move fails
     if (best && !drop && openSpots() <= 0) {  // the spot would score nothing: a less cheap player may go
-      drop = dropFor(hole, true);
+      drop = dropFor(hole, true, seasonModel !== false && futureCost(best) !== null ? seasonModel.ppg(best) : 0);
       lastResort = !!drop;
       if (drop && !noNewHoles(false)(best, drop)) { drop = null; lastResort = false; }
     }
@@ -3225,7 +3249,8 @@ League_.prototype.planWaivers = function (opts) {
     notes.push(who + (star ? ', so this ' : ' and nobody on your bench can fill in, so this ') +
                (fa ? 'picks up ' : 'adds ') + name(best) + (fa ? ' as a free agent' : ' for the week') +
                (drop ? ' and drops ' + name(drop) + (kd && self.pos(drop) === hole.slot ? '.' :
-                lastResort ? ', your least valuable bench player, since the spot would score nothing otherwise.' :
+                lastResort ? ', who adds the least to your lineups for the rest of the season, since the spot would ' +
+                'score nothing otherwise.' :
                 ', who is easy to replace.') : '.'));
   };
   /**

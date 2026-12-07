@@ -1078,15 +1078,24 @@ const teHole = (rb3, wr3) => {
   return s;
 };
 
-test('a spot that would score nothing is filled by dropping the least valuable bench player outside the top 100', () => {
+test('a spot that would score nothing is filled by dropping the bench player who adds the least for the rest of the season', () => {
   const lg = page(teHole(120, 110));
-  assert.deepEqual(claims(lg.freeAgents), [['cover', 'te_fa', 'rb3']]);   // #120: the least valuable
-  assert.match(lg.freeAgents.notes.join(' '), /drops rb3, your least valuable bench player/);
+  assert.deepEqual(claims(lg.freeAgents), [['cover', 'te_fa', 'rb3']]);
+  assert.match(lg.freeAgents.notes.join(' '), /drops rb3, who adds the least to your lineups for the rest of the season/);
   assert.deepEqual(plain(lg.safety), []);
-  // Everyone on the bench is in the top 100: nobody is given up, and the page says so.
-  const none = page(teHole(90, 95));
-  assert.deepEqual(claims(none.freeAgents), []);
-  assert.match(none.freeAgents.notes.join(' '), /no bench player is cheap enough/);
+});
+
+test('week 13, SG Bears: the only TE is out, and the backup QB (out too) goes for a TE, top-100 or not', () => {
+  // 1-QB league: qb2 only plays if qb1 can't, and he's out this week anyway. Before, he counted at his
+  // full rest-of-season rank (#93), nobody was "cheap enough", and the TE spot scored 0.
+  const s = teHole(70, 75);
+  s.positions = s.positions.concat(['BN']);
+  s.players.qb2 = ['qb2', 'QB', 'WAS', 'Out', null];
+  s.mine = s.mine.concat(['qb2']);
+  s.ros['ros-ppr-overall'] = s.ros['ros-ppr-overall'].concat([['qb2', 93, 'QB11']]);
+  const lg = page(s);
+  assert.deepEqual(claims(lg.freeAgents), [['cover', 'te_fa', 'qb2']], JSON.stringify(lg.freeAgents.notes));
+  assert.deepEqual(plain(lg.safety), []);
 });
 
 test('a just-picked-up player who is out himself can go to fill a spot that would score nothing', () => {
