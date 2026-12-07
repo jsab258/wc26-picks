@@ -3,6 +3,11 @@
 Newest first. Each `##` entry becomes the release notes shown by the app's
 "Install update" button. Add one with every change to Code.gs / Index.html.
 
+## Email alerts that arrive
+- The alerts added in version 29 relied on Google's own email about a failed background check. That never reached you (week 13's empty TE spot sent nothing). Now the app emails you itself through Google, to your own Google address, when it needs you: logged out, a starting spot it can't fill, a player stuck in an IR spot, a safety check stopping a move, or checks failing for hours. That's at most once a day per problem.
+- One-time setup, because Google only grants permissions it finds in the code you pasted: open your Apps Script project, replace Code.gs with the latest SleeperAutopilot.gs and save, then choose authorizeEmail in the function menu, click Run and allow. A test email arrives right away.
+- The status card shows where alerts go and has a "Send test email" button. Without the permission, the old route (Google's failure email) is still tried.
+
 ## Smarter fill-ins
 - In week 13, Colston Loveland (your only TE in SG Bears) was out, and the TE spot scored 0. The autopilot would only drop a bench player outside the top 100 for the rest of the season to fill it, and nobody qualified, not even Jayden Daniels, who was out too and only plays behind Jordan Love.
 - Now a starting spot that would otherwise score nothing gets a free agent by dropping the bench player whose loss costs your lineups the fewest points over the remaining weeks (free agents count as the fallback), as long as that's less than the fill-in scores this week. Players who rarely start for you, such as a backup QB in a 1-QB league, a fifth RB or a player out himself, cost little. A player you'll need in the coming weeks costs a lot. On Sunday morning this would have picked up AJ Barner (TE) for Cam Skattebo, who was out and is your fifth RB.

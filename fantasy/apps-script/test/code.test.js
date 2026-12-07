@@ -247,8 +247,10 @@ test('autopilot: a refused login keeps the session for 3 hours of retries, then 
   assert.equal(titles.filter((t) => /session expired/.test(t)).length, 1);
   assert.ok(!titles.some((t) => /Lineup update failed/.test(t)));
   assert.equal(gas.getState().connected, false);
-  assert.equal(gas.__alerts.length, 1, JSON.stringify(gas.__alerts));   // once a day, not every check
-  assert.match(gas.__alerts[0], /logged out of Sleeper/);
+  const mail = gas.__calls.mail;
+  assert.equal(mail.length, 1, JSON.stringify(mail));   // once a day, not every check
+  assert.deepEqual([mail[0].to, mail[0].subject], ['owner@example.com', 'Sleeper Autopilot needs you']);
+  assert.match(mail[0].body, /logged out of Sleeper/);
   assert.equal(writes.length, 0);
 });
 
@@ -1320,4 +1322,16 @@ test('automatic updates wait for a quiet time: not within 3 hours of a kickoff',
   gas.setAutoUpdate(true);
   gas.tick();
   assert.equal(gas.getJson_('engine', null), null);
+});
+
+test('a test email reaches your own Google address; without the permission the page says how to set it up', () => {
+  const { gas } = fixtureGas(NOW);
+  const r = gas.sendTestEmail();
+  assert.equal(r.to, 'owner@example.com');
+  assert.equal(gas.__calls.mail[0].subject, 'Sleeper Autopilot: test email');
+  assert.equal(gas.getState().email.address, 'owner@example.com');
+  assert.ok(gas.getState().email.last.at);
+  const old = loadGas({ noEmail: true });
+  assert.throws(() => old.sendTestEmail(), /Once: open your Apps Script project, replace Code.gs with the latest SleeperAutopilot.gs/);
+  assert.equal(old.getState().email.address, null);
 });

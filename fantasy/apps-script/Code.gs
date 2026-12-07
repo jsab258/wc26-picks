@@ -103,6 +103,7 @@ function getState() {
     permissions: missingScopes_(CORE_SCOPES),
     alerts: alertsView_(),
     autoUpdate: settings_().autoUpdate,
+    email: { address: ownerAddress_() || null, last: getJson_('last_email', null) },
     now: Date.now(),
   };
 }
@@ -512,9 +513,46 @@ function tick() {
     try { alert = ownerAlert_(); } catch (e) { /* never in the way of the check */ }
     lock.releaseLock();
   }
-  // A check that ends with an error makes Google email you ("Summary of failures for Google Apps
-  // Script"): the one way to reach you without asking for another permission. At most once a day.
-  if (alert) throw new Error(alert);
+  if (!alert) return;
+  // An email to your own Google address. Without that permission (an older paste of the code), the check
+  // ends with an error instead, which makes Google email you a failure summary (once a day at most).
+  try {
+    emailOwner_('Sleeper Autopilot needs you', alert.replace(/^Sleeper Autopilot needs you: /, '') + '\n\n' + appUrl_());
+    return;
+  } catch (e) { /* no email permission: Google's failure email below */ }
+  throw new Error(alert);
+}
+
+/** Your own Google address (the account the app runs as), or '' without that permission. */
+function ownerAddress_() {
+  try { return Session.getEffectiveUser().getEmail() || ''; } catch (e) { return ''; }
+}
+
+/** Email yourself through Google. Throws without the permission (see sendTestEmail). */
+function emailOwner_(subject, body) {
+  var to = ownerAddress_();
+  if (!to) throw new Error(EMAIL_SETUP_MSG);
+  MailApp.sendEmail(to, subject, body);
+  putJson_('last_email', { at: Date.now(), subject: subject });
+  log_({ level: 'info', title: 'Emailed you: ' + subject });
+  return to;
+}
+
+var EMAIL_SETUP_MSG = "The app can't email you yet. Once: open your Apps Script project, replace Code.gs with the " +
+  'latest SleeperAutopilot.gs and save, then choose authorizeEmail in the function menu, click Run and allow ' +
+  '(tick Select all). It sends you a test email right away.';
+
+/** UI: send yourself a test email, so you know alerts arrive. */
+function sendTestEmail() {
+  var to = emailOwner_('Sleeper Autopilot: test email', 'If you can read this, the autopilot can reach you. It emails ' +
+    'you only when it needs you (logged out, a starting spot it cannot fill, a player stuck in an IR spot, ' +
+    'a safety check stopping a move, checks failing for hours), at most once a day per problem.');
+  return { to: to, state: getState() };
+}
+
+/** Run once from the Apps Script editor: Google asks for the email permission, then a test email goes out. */
+function authorizeEmail() {
+  return sendTestEmail().to;
 }
 
 /** Keys of tick problems that only you can fix (the autopilot can't work around them). */
@@ -1147,7 +1185,7 @@ function removeUpdate() {
 var PUBLIC_API = ['getState', 'getDashboard', 'setMode', 'saveLeagueSettings', 'applyLineup', 'submitClaims', 'updateReserve',
                   'runNow', 'login', 'verifyCode', 'connectWithToken', 'logout', 'checkForUpdate',
                   'installUpdate', 'removeUpdate', 'saveAlerts', 'testAlert', 'addFreeAgents', 'getMatchups',
-                  'findTrades', 'proposeTrade', 'setAutoUpdate', 'makeRoom'];
+                  'findTrades', 'proposeTrade', 'setAutoUpdate', 'makeRoom', 'sendTestEmail'];
 
 function call(name, args) {
   if (PUBLIC_API.indexOf(name) < 0 || typeof GLOBAL_[name] !== 'function') throw new Error('Unknown action: ' + name);
