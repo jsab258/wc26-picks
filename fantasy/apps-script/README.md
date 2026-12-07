@@ -191,8 +191,10 @@ check the same rules on thousands of simulated leagues.
   it drops has played). One of this week's starters only goes, before his
   game, for a player with no injury designation who plays this week. A
   starting spot that would score nothing is filled from free agency, if need
-  be by dropping the least valuable bench player outside the top 100 rest of
-  season.
+  be by dropping the bench player whose loss costs your lineups the fewest
+  points over the remaining weeks, as long as that's less than the fill-in
+  scores this week. A backup QB in a 1-QB league, or a player out himself,
+  usually costs little.
 - **Injuries:** nobody who is out, doubtful or on bye starts while a healthy
   player could; an injured player who could go into an open IR spot (by the
   league's IR eligibility) is never dropped;
