@@ -85,7 +85,7 @@ function makeProps(initial) {
  */
 function loadGas(opts = {}) {
   const now = opts.now || (() => Date.now());
-  const calls = { gql: [], fetch: [] };
+  const calls = { gql: [], fetch: [], mail: [] };
   const triggers = [];
   let triggerSeq = 0;
   const cache = makeCache(opts.cacheFile, now);
@@ -123,6 +123,9 @@ function loadGas(opts = {}) {
       },
     },
     CacheService: { getUserCache: () => cache },
+    // Email to yourself: recorded, never sent. opts.noEmail: the permission isn't granted (older paste).
+    Session: { getEffectiveUser: () => ({ getEmail: () => { if (opts.noEmail) throw new Error('no permission'); return 'owner@example.com'; } }) },
+    MailApp: { sendEmail: (to, subject, body) => { if (opts.noEmail) throw new Error('no permission'); calls.mail.push({ to, subject, body }); } },
     PropertiesService: { getUserProperties: () => props },
     LockService: { getUserLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ScriptApp: {

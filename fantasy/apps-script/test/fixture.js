@@ -28,7 +28,7 @@ function build(spec) {
   spec._roster = roster;
   const others = spec._others || (spec.others || [[]]).map((pl, i) => ({ roster_id: i + 2, owner_id: 'x' + i, players: pl, starters: [], settings: {} }));
   spec._others = others;
-  const gas = loadGas({ now: () => spec.now, props: spec.props, file: process.env.GAS_CODE });  // GAS_CODE: test another Code.gs
+  const gas = loadGas({ now: () => spec.now, props: spec.props, file: process.env.GAS_CODE, noEmail: spec.noEmail });  // GAS_CODE: test another Code.gs
   spec.props = gas.__props._data;
   gas.fpList_ = (slug) => { if (!lists[slug]) throw new Error('no list ' + slug); return lists[slug]; };
   gas.playersSlim_ = () => P;

@@ -1162,7 +1162,7 @@ test('no free-agent backup is picked up when a late backup on the bench covers h
 
 // ---- From the review of every weekly situation -------------------------------------------------------
 
-test('a problem only you can fix (stuck in an IR spot) reaches you once a day as a failed check', () => {
+test('a problem only you can fix (stuck in an IR spot) reaches you by email once a day', () => {
   const s = base();
   s.players.ir1 = ['ir1', 'WR', 'BUF', null, null];   // healthy again, the roster is full
   s.reserve = ['ir1']; s.mine = s.mine.concat(['ir1']);
@@ -1170,14 +1170,27 @@ test('a problem only you can fix (stuck in an IR spot) reaches you once a day as
   const { gas } = build(s);
   auto(gas);
   gas.tick();
-  assert.equal(gas.__alerts.length, 1, JSON.stringify(gas.__alerts));
-  assert.match(gas.__alerts[0], /^Sleeper Autopilot needs you: Test: ir1 must come off IR/);
+  assert.equal(gas.__calls.mail.length, 1, JSON.stringify(gas.__calls.mail));
+  assert.equal(gas.__calls.mail[0].subject, 'Sleeper Autopilot needs you');
+  assert.match(gas.__calls.mail[0].body, /^Test: ir1 must come off IR/);
+  assert.deepEqual(gas.__alerts, []);   // emailed, so the check doesn't end with an error
   gas.tick();
-  assert.equal(gas.__alerts.length, 1);   // not again the same day
+  assert.equal(gas.__calls.mail.length, 1);   // not again the same day
   s.now += 24 * 3600e3;
   const next = build(s);
   next.gas.tick();
-  assert.equal(next.gas.__alerts.length, 1);   // the next day, while it lasts
+  assert.equal(next.gas.__calls.mail.length, 1);   // the next day, while it lasts
+  // An older paste without the email permission: Google's failure email (the check ends with an error).
+  const old = base();
+  old.players.ir1 = ['ir1', 'WR', 'BUF', null, null];
+  old.reserve = ['ir1']; old.mine = old.mine.concat(['ir1']);
+  old.settings = { reserve_slots: 1 };
+  old.noEmail = true;
+  const o = build(old);
+  auto(o.gas);
+  o.gas.tick();
+  assert.equal(o.gas.__alerts.length, 1);
+  assert.match(o.gas.__alerts[0], /^Sleeper Autopilot needs you: Test: ir1 must come off IR/);
 });
 
 test('a one-week fill-in is a healthy player when there is one, not a questionable one (who would need a backup)', () => {
@@ -1263,7 +1276,7 @@ test('make room: the autopilot does it by itself only after Sleeper has accepted
   b.gas.putJson_('drop_verified', Date.now());
   b.gas.tick();
   assert.ok(!b.writes.some((w) => w[0] === 'drop'), JSON.stringify(b.writes));
-  assert.match(b.gas.__alerts.join(' '), /ir1 must come off IR/);
+  assert.match(b.gas.__calls.mail.map((m) => m.body).join(' '), /ir1 must come off IR/);
 });
 
 test('safe mode: FantasyPros down, Sleeper still benches a starter who is out', () => {

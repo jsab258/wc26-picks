@@ -27,6 +27,8 @@ It runs inside **your own Google account** as an Apps Script web app:
    unticked one isn't granted, and click **Continue**. It asks for:
    - **Connect to an external service:** Sleeper, FantasyPros, GitHub.
    - **Run when you are not present:** the 30-minute checks.
+   - **Send email as you** and **see your email address:** alerts to your
+     own Google address when the autopilot needs you.
 5. Open the **Web app URL** it shows. Bookmark it, or add it to your phone's
    home screen. Then connect your Sleeper account. Log in on sleeper.com
    itself, where Sleeper shows its captcha, and copy your session over:
@@ -42,8 +44,21 @@ switch to turn the autopilot on. In suggestions-only mode nothing changes on
 Sleeper unless you tap **Apply now** or **Submit claims now**; **Check lineups
 now** only reports what it would change.
 
-`appsscript.json` is optional: Google works out the same two permissions from
-the code.
+`appsscript.json` is optional: Google works out the same permissions from the
+code.
+
+### Email alerts (once, if you set the app up before version 32)
+
+Google only grants the permissions it finds in the code you pasted, and an
+installed update can't add one. To let the app email you:
+1. Open your Apps Script project and replace `Code.gs` with the latest
+   [`dist/SleeperAutopilot.gs`](dist/SleeperAutopilot.gs). Save.
+   If your project also shows an `appsscript.json` (Project Settings → *Show
+   "appsscript.json"*), replace it with [`appsscript.json`](appsscript.json).
+2. In the editor's function menu choose **authorizeEmail**, click **Run**, and
+   allow (tick **Select all**). A test email arrives right away.
+
+The app's status card shows the address and has a **Send test email** button.
 
 ### Updates
 

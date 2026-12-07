@@ -643,6 +643,12 @@ function statusCard(st) {
         removed again if a check fails right after)</span></div>
       <label class="switch" title="Install updates automatically"><input type="checkbox" data-action="auto-update"
         ${st.autoUpdate ? 'checked' : ''} ${S.busy.autoUpdate ? 'disabled' : ''}><span class="slider"></span></label></div>
+    <div class="row between" style="margin-top:10px">
+      <div class="small muted">${st.email && st.email.address ? `Alerts by email to ${esc(st.email.address)}`
+        : 'Alerts by email: not set up yet'}${st.email && st.email.last ? `<span class="faint"> · last sent ${ago(st.email.last.at)}</span>` : ''}</div>
+      <button class="small" data-action="test-email" ${S.busy.testEmail ? 'disabled' : ''}>${S.busy.testEmail
+        ? '<span class="spin"></span>Sending…' : 'Send test email'}</button></div>
+    ${S.emailError ? `<div class="banner warn small" style="margin-top:8px">${esc(S.emailError)}</div>` : ''}
   </div>`;
 }
 
@@ -1142,6 +1148,15 @@ document.addEventListener('click', async (ev) => {
       const t = $('#helper'); t.select();
       toast(document.execCommand('copy') ? 'Helper copied. Now make the bookmark.' : 'Long-press the text and copy it.');
     });
+  }
+  if (a === 'test-email') {
+    S.emailError = null;
+    try {
+      const r = await busy('testEmail', () => api('sendTestEmail'));
+      S.state = r.state;
+      toast('Test email sent to ' + r.to);
+    } catch (e) { S.emailError = e.message; }
+    render();
   }
   if (a === 'make-room') {
     const drop = el.dataset.drop, dropName = el.dataset.dropname, lead = el.dataset.lead;
